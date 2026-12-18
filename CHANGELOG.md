@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-18)
+
+- The line under an answer counts every component it holds, including the items of lists and card
+  blocks, which were left out before.
+- The tool calls drawn while the model writes use the code font, so they read as calls.
+
 ## 0.1.0 (2026-12-18)
 
 First release.

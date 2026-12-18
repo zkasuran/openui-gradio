@@ -65,6 +65,7 @@ CSS = r"""
 .oui-unknown p { font-family: var(--font-mono); font-size: var(--text-sm) !important; opacity: .8;
   border: 1px dashed var(--border-color-primary); padding: 4px 8px; border-radius: var(--radius-md); }
 .oui-stream-note { opacity: .6; font-size: var(--text-sm); }
+.oui-steps { opacity: .8; font-family: var(--font-mono); }
 .oui-followups { flex-wrap: wrap !important; }
 .oui-followups button { flex: 0 1 auto !important; }
 .oui-image img { max-width: 100%; border-radius: var(--radius-lg); }

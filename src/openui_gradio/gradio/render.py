@@ -27,6 +27,7 @@ import gradio as gr
 
 from ..lang.library import Library
 from ..lang.queries import Tool
+from ..lang.values import Element
 from .draw import Ctx, Draw, md_escape
 from .session import RenderSession, Turn
 from .slots import stabilize
@@ -34,6 +35,22 @@ from .style import CSS, STYLE_TAG
 
 FRAME_SECONDS = 0.1  # at most ten renders a second while an answer streams
 TRACE = os.environ.get("OPENUI_GRADIO_TRACE")  # a file path: one JSON line per render, for measurements
+
+
+def components_in(value: Any) -> int:
+    """How many components an answer holds: every element of its tree, in every tab and list item."""
+    count, stack, seen = 0, [value], 0
+    while stack and seen < 200_000:
+        seen += 1
+        item = stack.pop()
+        if isinstance(item, Element):
+            count += 1
+            stack.extend(item.props.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+    return count
 
 
 def _trace(event: dict[str, Any]) -> None:
@@ -143,7 +160,7 @@ class Render:
                 gr.Markdown(
                     "\n".join(f"✓ {md_escape(line)}" for line in turn.steps[-8:]),
                     line_breaks=True,
-                    elem_classes=["oui-stream-note"],
+                    elem_classes=["oui-stream-note", "oui-steps"],
                     key=(turn.id, "steps"),
                 )
             return
@@ -161,7 +178,7 @@ class Render:
             meta.append(f"first component {turn.first_ui_ms:,} ms")
         if turn.done_ms is not None:
             meta.append(f"done {turn.done_ms / 1000:.1f} s")
-        meta.append(f"{ctx.count} components")
+        meta.append(f"{components_in(root) if root is not None else ctx.count} components")
         if turn.receipts:
             paid = [p for _, p, cached in turn.receipts if not cached]
             from_cache = len(turn.receipts) - len(paid)

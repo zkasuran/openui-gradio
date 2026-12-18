@@ -235,3 +235,11 @@ def test_a_query_whose_tool_fails_says_the_page_shows_sample_values() -> None:
     assert len(warnings) == 1
     assert warnings[0].startswith("⚠ Live data did not load, so this shows the sample values")
     assert "budget for this app is used up" in warnings[0]
+
+
+def test_the_meta_line_counts_every_list_item() -> None:
+    """List items drawn by their block (ListBlock, card blocks) count as components too."""
+    program = 'root = Stack([ListBlock([ListItem("a"), ListItem("b"), ListItem("c")])])'
+    demo, _ = draw(program)
+    meta = [b.value for b in demo.blocks.values() if "oui-turn-meta" in (getattr(b, "elem_classes", None) or [])]
+    assert meta[0].endswith("· 5 components")
