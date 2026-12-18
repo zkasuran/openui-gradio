@@ -27,8 +27,17 @@ def results(url: str) -> dict[str, Any]:
         return json.loads(r.read())
 
 
-def test_keystrokes_during_the_stream_are_kept(stream_url: str, browser: Any) -> None:
+@pytest.mark.parametrize("latency_ms", [0, 200], ids=["local", "200ms-network"])
+def test_keystrokes_during_the_stream_are_kept(stream_url: str, browser: Any, latency_ms: int) -> None:
+    """Over a real network several frames arrive between two keystrokes (a hosted Space): 200 ms each way."""
     page = browser.new_page(viewport={"width": 1100, "height": 900})
+    if latency_ms:
+        cdp = page.context.new_cdp_session(page)
+        cdp.send("Network.enable")
+        cdp.send(
+            "Network.emulateNetworkConditions",
+            {"offline": False, "latency": latency_ms, "downloadThroughput": -1, "uploadThroughput": -1},
+        )
     # Any non-string value that reaches a Markdown's trim() is recorded instead of throwing.
     page.add_init_script(
         "window.__leaks = []; Object.defineProperty(Object.prototype, 'trim', {configurable: true, writable: true,"

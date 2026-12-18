@@ -149,6 +149,8 @@ class Ctx:
         component_type: str | None,
         bound: Any,
         convert: Callable[[Any], Any],
+        typed: tuple[str, int] | None = None,
+        typed_number: bool = False,
     ) -> None:
         """Wire a user edit to the turn's state: a $variable binding or a form field."""
         session, turn = self.session, self.turn
@@ -156,7 +158,10 @@ class Ctx:
 
         def handler(value: Any, state: RenderSession, tick: int) -> Any:
             had_error = (form, name) in turn.field_errors
-            session.write_value(turn, form, name, component_type, bound, convert(value), writer=path)
+            with session.lock:
+                session.write_value(turn, form, name, component_type, bound, convert(value), writer=path)
+                if typed is not None:  # the box already shows this: the next frame must not send it back
+                    turn.shown[typed] = value if typed_number else (value or "")
             # A plain form field changes nothing else on screen: no re-render unless an error clears.
             return tick + 1 if reactive or had_error else gr.skip()
 
@@ -183,16 +188,6 @@ class Ctx:
         event = button.click(handler, [self.state, self.tick], [self.tick], js=js, key=f"{path}:click", **_EVENT)
         if self.after_action is not None:
             event.then(self.after_action, [self.state, self.tick], [self.tick], key=f"{path}:then", **_EVENT)
-
-    def on_focus(self, component: Any, path: str) -> None:
-        """Focusing a text field hands it to the user before the first keystroke (see _typed_value)."""
-        turn = self.turn
-
-        def focused() -> Any:
-            turn.touched.add(path)
-            return gr.skip()
-
-        component.focus(focused, None, None, key=f"{path}:focus", **_EVENT)
 
     def register_field(self, form: str | None, name: str, rules: Any, read: Callable[[], Any]) -> None:
         parsed = parse_structured_rules(rules)
@@ -1079,21 +1074,23 @@ def _bound_value(ctx: Ctx, form_name: str | None, el: Element, prop: str = "valu
     return name, bound, ("" if binding.value is UNDEFINED else binding.value)
 
 
-def _typed_value(ctx: Ctx, path: str, bound: Any, value: Any) -> dict[str, Any]:
-    """The ``value`` argument of a text field: sent until the user focuses the field, then left out.
+def _typed_value(ctx: Ctx, path: str, bound: Any, value: Any) -> tuple[dict[str, Any], tuple[str, int]]:
+    """The ``value`` argument of a text field, and the slot its handler reports typed values to.
 
     A keyed Gradio Textbox or Number takes any value passed on a re-render, even one that only echoes
-    an earlier keystroke, and the characters still in flight are lost. Left out, Gradio keeps what the
-    user typed, so the field stays theirs. A program write gives the field a new key (``_gen``), and
-    the new field is drawn with the new value. A field that was not on screen in the last frame (a tab
-    shown again) is drawn with its stored value.
+    an earlier keystroke, and the characters still in flight are lost. Over a real network several
+    frames arrive between two keystrokes. So a field already on screen gets no value while the value
+    is the one it shows or the one the user last typed: Gradio keeps what is in the box. The value is
+    sent when the field appears, when the program changes it (a state declaration that streams in),
+    and on a new key after a program write (``_gen``).
     """
     slot = (path, _gen(ctx, bound, path))
-    drawn_last = ctx.turn.sent.get(slot)
+    on_screen = ctx.turn.sent.get(slot) == ctx.turn.renders - 1
     ctx.turn.sent[slot] = ctx.turn.renders
-    if path in ctx.turn.touched and drawn_last == ctx.turn.renders - 1:
-        return {}  # on screen since the last frame: Gradio keeps what the user typed
-    return {"value": value}  # new, or shown again after a hidden tab: draw it with the stored value
+    if on_screen and slot in ctx.turn.shown and ctx.turn.shown[slot] == value:
+        return {}, slot
+    ctx.turn.shown[slot] = value
+    return {"value": value}, slot
 
 
 def _gen(ctx: Ctx, bound: Any, path: str) -> int:
@@ -1133,8 +1130,8 @@ def input_field(
     }
     if kind == "number":
         n = to_number(value) if value not in ("", None) else None
-        number_box = gr.Number(interactive=True, **_typed_value(ctx, path, bound, n), **common)
-        ctx.on_focus(number_box, path)
+        given, slot = _typed_value(ctx, path, bound, n)
+        number_box = gr.Number(interactive=True, **given, **common)
         ctx.on_value(
             number_box,
             "input",
@@ -1144,17 +1141,19 @@ def input_field(
             component_type,
             bound,
             lambda v: "" if v is None else js_number_to_string(v),
+            typed=slot,
+            typed_number=True,
         )
         return
+    given, slot = _typed_value(ctx, path, bound, text(value))
     text_box = gr.Textbox(
         interactive=True,
         placeholder=text(el.props.get("placeholder")) or None,
         type="password" if kind == "password" else "email" if kind == "email" else "text",
-        **_typed_value(ctx, path, bound, text(value)),
+        **given,
         **common,
     )
-    ctx.on_focus(text_box, path)
-    ctx.on_value(text_box, "input", path, form_name, name, component_type, bound, lambda v: v or "")
+    ctx.on_value(text_box, "input", path, form_name, name, component_type, bound, lambda v: v or "", typed=slot)
 
 
 def text_area(ctx: Ctx, el: Element, path: str, form_name: str | None, info: FieldInfo | None = None) -> None:
@@ -1162,19 +1161,19 @@ def text_area(ctx: Ctx, el: Element, path: str, form_name: str | None, info: Fie
     name, bound, value = _bound_value(ctx, form_name, el)
     ctx.register_field(form_name, name, el.props.get("rules"), _reader(ctx, form_name, name, bound))
     rows = int(num(el.props.get("rows"))) if el.props.get("rows") else 3
+    given, slot = _typed_value(ctx, path, bound, text(value))
     comp = gr.Textbox(
         interactive=True,
         placeholder=text(el.props.get("placeholder")) or None,
         lines=max(2, min(rows, 20)),
-        **_typed_value(ctx, path, bound, text(value)),
+        **given,
         label=info.label or None,
         show_label=bool(info.label),
         info=info.hint,
         elem_id=ctx.elem_id(el),
         key=ctx.key(path, "Textbox:area", _gen(ctx, bound, path)),
     )
-    ctx.on_focus(comp, path)
-    ctx.on_value(comp, "input", path, form_name, name, None, bound, lambda v: v or "")
+    ctx.on_value(comp, "input", path, form_name, name, None, bound, lambda v: v or "", typed=slot)
 
 
 def _choices(items: Any, value_key: str = "value", label_key: str = "label") -> list[tuple[str, str]]:

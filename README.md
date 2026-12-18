@@ -19,7 +19,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square">
   <img alt="Gradio 6" src="https://img.shields.io/badge/gradio-6-ff7c00?style=flat-square">
   <img alt="Conformance 59/59 and 12/12" src="https://img.shields.io/badge/conformance-59%2F59%20%C2%B7%2012%2F12-2ea44f?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-137%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-139%20passing-2ea44f?style=flat-square">
   <img alt="Audit" src="https://img.shields.io/badge/pip--audit-0%20findings-2ea44f?style=flat-square">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-555?style=flat-square">
 </p>
@@ -72,7 +72,7 @@ Each line is a check in [`./verify.sh`](verify.sh), which CI runs on every commi
 | Every streamed state compared with `@openuidev/lang-core` 1.3.1: the fixtures one character at a time and in random chunks, 67 official example programs, 180 recorded model answers, 5,000 generated programs | **233,487** states in 5,367 programs, **0** differ |
 | System prompt generated from the official library specs | **24 / 24** byte for byte equal to the reference |
 | Components of `openuiLibrary` and `openuiChatLibrary` | **86 / 86** drawn ([table](docs/components.md)), at 390 and 1,360 px, light and dark, 0 console errors |
-| Typing 36 characters into a form while the answer streams | **36 / 36** kept, focus and caret kept, about ten renders a second |
+| Typing into a form while the answer streams | **36 / 36** characters kept at 0 and at 200 ms of network latency. **21 / 21** on the hosted Space during a live answer. Focus and caret kept |
 | Child positions across streamed frames of 18 recorded answers | no position ever changes component type; 0 values handed to the wrong component in Chromium |
 | Property tests (Hypothesis) | streaming equals a batch parse for 300 random chunkings; 460 random programs never break the runtime or the renderer |
 | `mypy --strict`, `ruff`, `pip-audit` | clean, clean, 0 known vulnerabilities |
@@ -100,7 +100,7 @@ sequenceDiagram
 1. **Parse as it streams.** The streaming parser follows the spec's section 4: complete statements are parsed once and the pending tail is closed implicitly. The result after the last chunk equals a batch parse.
 2. **Draw with Gradio.** One keyed `@gr.render` draws the element tree with native components at most about ten times a second. Keys come from statement names, so a component that appears early keeps its identity while its siblings stream in.
 3. **Keep every position stable.** Gradio mounts a layout's children by position, so a child inserted early would hand its props to the wrong component for one frame. Each child keeps the slot it was first drawn in. One that goes away leaves a hidden placeholder of its own type. A CSS order class puts late arrivals where the program says.
-4. **Keep what you type.** A text field stops receiving values from the server once you focus it, so a re-render never echoes an older keystroke back over the ones in flight.
+4. **Keep what you type.** A text field on screen gets a value from the server only when the program changes it, so a re-render never echoes an older keystroke back over the ones still in flight.
 5. **Run the program.** `$variables`, forms, validation, `@Set`, `@Reset`, `@Run`, `@ToAssistant` and `@OpenUrl` run in Python. Queries and mutations call your Python functions.
 
 <table>

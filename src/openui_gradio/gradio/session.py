@@ -72,9 +72,8 @@ class Turn:
     writes_by: Counter[tuple[str, str]] = field(default_factory=Counter)
     dismiss_at: dict[str, float] = field(default_factory=dict)  # Callout $visible deadlines
     ui: dict[str, Any] = field(default_factory=dict)  # what the user opened: selected tabs, open accordions
-    # Inputs the user has edited, and the value each one was last drawn with (see draw._shown).
-    touched: set[str] = field(default_factory=set)
-    sent: dict[tuple[str, int], int] = field(default_factory=dict)  # field slot -> the frame it was last drawn in
+    sent: dict[tuple[str, int], int] = field(default_factory=dict)  # text field slot -> the frame it was last drawn in
+    shown: dict[tuple[str, int], Any] = field(default_factory=dict)  # text field slot -> the value its box shows
 
     @property
     def streaming(self) -> bool:
@@ -194,7 +193,6 @@ class RenderSession:
             assign = bound if isinstance(bound, ReactiveAssign) else None
             turn.runtime.write_binding(form, component_type, binding, value, assign)
             turn.field_errors.pop((form, name), None)
-            turn.touched.add(writer)
             turn.note_writes(before, writer)
 
     def binding(self, turn: Turn, form: str | None, name: str, bound: Any) -> Binding:
