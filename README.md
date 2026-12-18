@@ -116,8 +116,9 @@ sequenceDiagram
 
 ## Use it
 
-A chat app in one line, with any OpenAI-compatible endpoint (`THESYS_API_KEY` for the OpenUI Gateway,
-or `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENUI_MODEL`):
+A chat app in one line. With `THESYS_API_KEY` it streams from the OpenUI Gateway, by default from
+`google/gemini-3.6-flash-free`, which costs nothing on the free plan. Any OpenAI-compatible endpoint
+works too: set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENUI_MODEL`.
 
 ```python
 import openui_gradio as og
@@ -158,7 +159,7 @@ gives the evaluated tree, the state and the errors of section 8.3.
 
 | Real | Recorded |
 |---|---|
-| With `THESYS_API_KEY` set, every answer streams live from the OpenUI Gateway | The example prompts also carry real answers recorded on 18 Dec 2026, replayed with their own chunks and timing (pauses over a second cut to one) and labelled *replay* under the answer |
+| On the Space every answer streams live from `google/gemini-3.6-flash-free` on the OpenUI Gateway, up to 40 answers a day | The example prompts also carry real answers recorded on 18 Dec 2026, replayed with their own chunks and timing (pauses over a second cut to one) and labelled *replay* under the answer |
 | The Hindi speech example reads the Hugging Face Hub live, in replays too | The gallery programs are written by hand to show every component |
 | Every number on this page comes from `./verify.sh` or the measurement it names | |
 

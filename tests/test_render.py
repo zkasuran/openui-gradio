@@ -204,3 +204,18 @@ def test_child_positions_never_change_type_while_streaming(answer: dict[str, Any
                 old = before.get(key, [])
                 assert kinds[: len(old)] == old, f"{key}: {old} became {kinds}"
             before = {**before, **now}
+
+
+def test_an_error_inside_the_stream_is_reported() -> None:
+    """The OpenUI Gateway answers HTTP 200 and sends quota or credit errors as a stream event."""
+    import httpx
+
+    from openui_gradio.client import Config, ModelError, OpenAIStream
+
+    body = b'data: {"error":{"message":"google/gemini-3.7-flash needs credits","type":"insufficient_balance"}}\n\n'
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+    stream = OpenAIStream(
+        Config(api_key="test", model="google/gemini-3.7-flash"), client=httpx.Client(transport=transport)
+    )
+    with pytest.raises(ModelError, match="needs credits"):
+        list(stream.stream([{"role": "user", "content": "hi"}]))

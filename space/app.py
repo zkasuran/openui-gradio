@@ -66,16 +66,24 @@ Set `THESYS_API_KEY` for the OpenUI Gateway, or `OPENAI_API_KEY`, `OPENAI_BASE_U
 
 with gr.Blocks(title="OpenUI × Gradio", fill_width=False) as demo:
     gr.Markdown(HEADER)
+    config = Config.from_env()
     with gr.Tabs():
         with gr.Tab("Chat"):
             chat = og.ChatApp(
                 tools=TOOLS,
                 tool_specs=TOOL_SPECS,
-                config=Config.from_env(),
+                config=config,
                 replays=load_replays(HERE / "replays.jsonl"),
-                daily_limit=int(os.environ.get("OPENUI_DAILY_LIMIT", "300")),
+                daily_limit=int(os.environ.get("OPENUI_DAILY_LIMIT", "40")),
             )
             chat.ui(EXAMPLES)
+            if config.ready:
+                gr.Markdown(
+                    f"Live answers come from `{config.model}` on the OpenUI Gateway. Requests to free Gateway "
+                    "models may be used for training. When the day's live answers are used up, the example "
+                    "prompts replay recorded answers.",
+                    elem_classes=["oui-turn-meta"],
+                )
         with gr.Tab("All 86 components"):
             gallery = og.Render(show_source=True, name="gallery")
 

@@ -24,8 +24,15 @@ from .lang.queries import call_tool
 
 GATEWAY_URL = "https://api.thesys.dev/v1"
 DEFAULT_MODEL = "openai/gpt-6.2-sol"
+# Free on the OpenUI Gateway (about 100 calls a day). On 18 Dec 2026 it answered the Hindi demo question
+# with its first chunk at 5.2 s, done at 8.1 s, one tool call and 0 OpenUI Lang errors.
+GATEWAY_DEFAULT_MODEL = "google/gemini-3.6-flash-free"
 MAX_TOOL_ROUNDS = 3
 MAX_TOOL_RESULT_CHARS = 12_000
+
+
+class ModelError(RuntimeError):
+    """The model endpoint refused or stopped the answer (a quota, credits, a bad model id)."""
 
 
 @dataclass
@@ -45,7 +52,9 @@ class Config:
     def from_env(cls, model: str | None = None) -> Config:
         if os.environ.get("THESYS_API_KEY"):
             return cls(
-                GATEWAY_URL, os.environ["THESYS_API_KEY"], model or os.environ.get("OPENUI_MODEL", DEFAULT_MODEL)
+                GATEWAY_URL,
+                os.environ["THESYS_API_KEY"],
+                model or os.environ.get("OPENUI_MODEL", GATEWAY_DEFAULT_MODEL),
             )
         if os.environ.get("OPENAI_API_KEY"):
             return cls(
@@ -156,6 +165,12 @@ class OpenAIStream:
                         event = json.loads(data)
                     except ValueError:
                         continue
+                    if not isinstance(event, dict):
+                        continue
+                    error = event.get("error")
+                    if error:  # gateways report quota and credit errors inside a 200 stream
+                        message = error.get("message") if isinstance(error, dict) else str(error)
+                        raise ModelError(str(message or "the model endpoint reported an error")[:300])
                     for choice in event.get("choices") or []:
                         delta = choice.get("delta") or {}
                         if delta.get("content"):
