@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="openui-gradio">
+  <defs><radialGradient id="g" cx="78%" cy="0%" r="70%"><stop offset="0" stop-color="#ff7c00" stop-opacity=".22"/><stop offset="1" stop-color="#ff7c00" stop-opacity="0"/></radialGradient>
+  <radialGradient id="m" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ff7c00"/><stop offset="1" stop-color="#3a2a08"/></radialGradient>
+  <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".45"/></filter></defs>
+  <rect width="1280" height="400" rx="24" fill="#fbfaf7"/><rect width="1280" height="400" rx="24" fill="url(#g)"/>
+  <rect x=".5" y=".5" width="1279" height="399" rx="24" fill="none" stroke="#e6e1d7"/>
+  <g transform="translate(1020 200)" filter="url(#s)"><circle r="118" fill="url(#m)"/><circle r="92" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="4"/>
+  <text y="34" text-anchor="middle" font-family="Inter Tight,Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="96" font-weight="800" fill="#fff" fill-opacity=".92">o</text></g>
+  <text x="80" y="128" font-family="Inter Tight,Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="4" fill="#8a5a00">OPENUI × GRADIO</text>
+  <text x="76" y="218" font-family="Inter Tight,Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="96" font-weight="800" letter-spacing="-3" fill="#15120d">openui-gradio</text>
+  <text x="80" y="280" font-family="Inter Tight,Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" font-weight="600" fill="#15120d">OpenUI Lang in <tspan fill="#8a5a00">native Gradio</tspan> as it streams.</text>
+  <text x="80" y="326" font-family="Inter Tight,Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="20" fill="#5d564b">Pure Python core · 233,487 streamed states equal to the reference</text></svg>

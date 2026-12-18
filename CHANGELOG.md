@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0 (2026-12-19)
+
+First release.
+
+- `openui_gradio.lang`: OpenUI Lang 1.0 in pure Python, a port of `@openuidev/lang-core` 1.3.1.
+  Streaming parser, evaluator, state store, forms and validation, queries and mutations backed by
+  Python functions, actions, edit merge and stored messages. 59 of 59 program cases and 12 of 12
+  interaction cases of `spec/fixtures/1.0` pass.
+- The same system prompt as the React renderer, generated from the official library specs.
+- `openui_gradio.Render` and `openui_gradio.Chat`: the 86 components of `openuiLibrary` and
+  `openuiChatLibrary` drawn as native Gradio components while the answer streams.
+- `components=` hook for an app's own components and `Library.extend` to teach the model about them.
+- Stable child slots: Gradio mounts children by position, so every child keeps the slot it was first
+  drawn in and no component instance receives another component's props while an answer streams.
+- `./verify.sh`: lint, strict types, conformance, a differential test against the TypeScript
+  reference, property tests, browser tests in Chromium, a dependency audit and the package build.

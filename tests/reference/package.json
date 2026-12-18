@@ -1,0 +1,14 @@
+{
+  "name": "openui-gradio-reference",
+  "private": true,
+  "type": "module",
+  "description": "The pinned TypeScript reference that openui-gradio is compared with",
+  "dependencies": {
+    "@openuidev/lang-core": "1.3.1",
+    "@openuidev/react-ui": "0.20.6",
+    "@openuidev/react-lang": "1.3.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "zod": "4.3.6"
+  }
+}
