@@ -231,8 +231,8 @@ class Render:
                     tick += 1
                     last = now
                     yield tick
-        except Exception as e:  # the model failed mid-answer: keep what arrived, say why
-            turn.error = f"The answer stopped early: {e}"
+        except Exception as e:  # the model failed: keep what arrived, say why
+            turn.error = f"The answer stopped early: {e}" if text.strip() else f"No answer: {e}"
         session.update(turn, text, streaming=False)
         if not text.strip():
             turn.status = "error"

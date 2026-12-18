@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-18)
+
+- When the model endpoint says its quota is used up (HTTP 429 or the OpenUI Gateway's daily free-model
+  limit, which arrives inside the stream), `Chat` stops asking it until 00:00 UTC. Example prompts replay
+  their recordings at once and other questions get a one-line reason.
+- A turn that gets no answer at all says "No answer" instead of "The answer stopped early".
+
 ## 0.1.1 (2026-12-18)
 
 - The line under an answer counts every component it holds, including the items of lists and card

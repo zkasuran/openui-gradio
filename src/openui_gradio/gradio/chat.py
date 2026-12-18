@@ -20,7 +20,7 @@ from typing import Any
 
 import gradio as gr
 
-from ..client import Config, OpenAIStream, Replay, history
+from ..client import Config, OpenAIStream, Replay, history, is_quota_error
 from ..lang.library import Library
 from ..lang.queries import Tool
 from .draw import Draw
@@ -56,12 +56,15 @@ class ChatApp:
         self.render: Render | None = None
         self.daily_limit = daily_limit  # live model turns per UTC day for the whole app, to protect a quota
         self._used: tuple[str, int] = ("", 0)
+        self._out_of_quota = ""  # the UTC day the model endpoint said its quota was used up
         self._lock = threading.Lock()
 
     def _take_live_turn(self) -> bool:
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        if self._out_of_quota == today:
+            return False
         if self.daily_limit is None:
             return True
-        today = time.strftime("%Y-%m-%d", time.gmtime())
         with self._lock:
             day, used = self._used if self._used[0] == today else (today, 0)
             if used >= self.daily_limit:
@@ -89,7 +92,10 @@ class ChatApp:
                 "no model is configured here (set THESYS_API_KEY). The example prompts replay recorded answers."
             )
         if not label:
-            raise RuntimeError("today's live answers are used up. The example prompts replay recorded answers.")
+            raise RuntimeError(
+                "today's live answers here are used up; they come back at 00:00 UTC. "
+                "The example prompts replay recorded answers."
+            )
         messages = history(session.turns, self.system)
         # the turn's own tools, so calls the model makes while writing are on the turn's receipt too
         tools = turn.runtime.tools if turn.runtime.tools is not None else self.tools
@@ -97,10 +103,19 @@ class ChatApp:
         try:
             first = next(live, None)
         except Exception as e:  # nothing arrived (a quota, a timeout): an example prompt replays instead
+            quota = is_quota_error(e)
+            if quota:  # no more live attempts today: every later turn goes straight to its recording
+                self._out_of_quota = time.strftime("%Y-%m-%d", time.gmtime())
             fallback = self.replays.get((turn.user or "").strip().lower())
             if fallback is None:
+                if quota:
+                    raise RuntimeError(
+                        "today's live answers here are used up; they come back at 00:00 UTC. "
+                        "The example prompts replay recorded answers."
+                    ) from None
                 raise
-            turn.source = f"replay of a recorded {fallback.model} answer, because the live model failed: {e}"[:200]
+            why = "today's live answers are used up" if quota else f"the live model failed: {e}"
+            turn.source = f"replay of a recorded {fallback.model} answer, because {why}"[:200]
             yield from fallback.stream()
             return
         if first is not None:

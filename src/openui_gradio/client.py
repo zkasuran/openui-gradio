@@ -35,6 +35,16 @@ class ModelError(RuntimeError):
     """The model endpoint refused or stopped the answer (a quota, credits, a bad model id)."""
 
 
+QUOTA_WORDS = ("free-model requests", "quota", "rate limit", "too many requests")
+
+
+def is_quota_error(error: BaseException) -> bool:
+    """The endpoint said this account is out of requests for now (HTTP 429, or the Gateway's daily
+    free-model limit, which it reports inside a 200 stream)."""
+    message = str(error).lower()
+    return "http 429" in message or any(word in message for word in QUOTA_WORDS)
+
+
 @dataclass
 class Config:
     """Where answers come from. ``from_env`` reads THESYS_API_KEY (the OpenUI Gateway), else

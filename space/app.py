@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import gradio as gr
 from hub_models import TOOL_SPECS, TOOLS
 
 import openui_gradio as og
-from openui_gradio.client import Config, load_replays
+from openui_gradio.client import GATEWAY_URL, Config, load_replays
 from openui_gradio.gallery import GALLERY
 from openui_gradio.gradio.session import RenderSession
 from openui_gradio.monid import Monid
@@ -119,10 +120,12 @@ with gr.Blocks(title="OpenUI × Gradio", fill_width=False) as demo:
                     if MONID is not None
                     else ""
                 )
+                gateway = config.base_url.rstrip("/") == GATEWAY_URL.rstrip("/")
+                where = "on the OpenUI Gateway" if gateway else f"through {urlparse(config.base_url).hostname}"
+                training = " Requests to free Gateway models may be used for training." if gateway else ""
                 gr.Markdown(
-                    f"Live answers come from `{config.model}` on the OpenUI Gateway. Requests to free Gateway "
-                    "models may be used for training. When the day's live answers are used up, the example "
-                    f"prompts replay recorded answers.{monid_note}",
+                    f"Live answers come from `{config.model}` {where}.{training} When the day's live answers "
+                    f"are used up, the example prompts replay recorded answers.{monid_note}",
                     elem_classes=["oui-notice"],
                 )
         with gr.Tab("All 86 components"):

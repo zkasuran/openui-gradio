@@ -57,21 +57,38 @@ def test_live_answers_stop_at_the_daily_limit_then_examples_replay() -> None:
 
 
 def test_an_example_replays_its_recording_when_the_live_model_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    model(monkeypatch, lambda n: httpx.Response(429, json={"error": {"message": "daily quota reached"}}))
+    model(monkeypatch, lambda n: httpx.Response(500, json={"error": {"message": "upstream timeout"}}))
     chat = chat_app()
     session = RenderSession(chat.library, chat.tools)
     turn = session.new_turn(user=EXAMPLE)
     assert "".join(chat.answer(session, turn)) == PROGRAM
     assert turn.source.startswith("replay of a recorded recorded-model answer, because the live model failed")
-    assert "429" in turn.source
+    assert "500" in turn.source
 
 
 def test_a_failure_on_a_question_with_no_recording_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    model(monkeypatch, lambda n: httpx.Response(429, json={}))
+    model(monkeypatch, lambda n: httpx.Response(500, json={}))
     chat = chat_app()
     session = RenderSession(chat.library, chat.tools)
-    with pytest.raises(RuntimeError, match="429"):
+    with pytest.raises(RuntimeError, match="500"):
         list(chat.answer(session, session.new_turn(user="a question with no recording")))
+
+
+def test_after_the_daily_quota_no_turn_asks_the_model_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Gateway reports its daily free-model limit inside a 200 stream: the app stops asking until 00:00 UTC."""
+    quota = {"error": {"message": "You've used today's free-model requests. They reset at 00:00 UTC."}}
+    bodies = model(monkeypatch, lambda n: httpx.Response(200, content=sse(quota)))
+    chat = chat_app()
+    session = RenderSession(chat.library, chat.tools)
+    first = session.new_turn(user=EXAMPLE)
+    assert "".join(chat.answer(session, first)) == PROGRAM
+    assert first.source == ("replay of a recorded recorded-model answer, because today's live answers are used up")
+    second = session.new_turn(user=EXAMPLE)
+    assert "".join(chat.answer(session, second)) == PROGRAM
+    assert second.source == "replay of a recorded recorded-model answer"
+    with pytest.raises(RuntimeError, match="come back at 00:00 UTC"):
+        list(chat.answer(session, session.new_turn(user="a question with no recording")))
+    assert len(bodies) == 1  # only the first turn reached the model
 
 
 def test_paid_tool_calls_are_on_the_turn_receipt(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -19,7 +19,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square">
   <img alt="Gradio 6" src="https://img.shields.io/badge/gradio-6-ff7c00?style=flat-square">
   <img alt="Conformance 59/59 and 12/12" src="https://img.shields.io/badge/conformance-59%2F59%20%C2%B7%2012%2F12-2ea44f?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-160%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-161%20passing-2ea44f?style=flat-square">
   <img alt="Audit" src="https://img.shields.io/badge/pip--audit-0%20findings-2ea44f?style=flat-square">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-555?style=flat-square">
 </p>
