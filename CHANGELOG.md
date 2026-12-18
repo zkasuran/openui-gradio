@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (2026-12-19)
+## 0.1.0 (2026-12-18)
 
 First release.
 
@@ -18,6 +18,8 @@ First release.
   catalog and reads an endpoint's input and price while it writes, then writes `Query("monid_run", ...)`
   so filters rerun the live call. Runs that act in the world, have an open-ended price or go over the
   per-call cap or the day's budget are refused; identical calls are cached for 10 minutes.
+- Each tool call shows under the answer while the model writes, so a long lookup says what it is
+  doing. The answer's source panel keeps the list.
 - Each answer lists the paid tool calls it made and their cost. A Query whose tool fails says that
   the page shows the sample values the answer was written with.
 - `Chat` replays an example prompt's recorded answer when the live model fails before it sends

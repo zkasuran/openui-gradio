@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -34,6 +35,11 @@ def model(monkeypatch: pytest.MonkeyPatch, answer: Callable[[int], httpx.Respons
     client = httpx.Client(transport=httpx.MockTransport(handle))
     monkeypatch.setattr("openui_gradio.gradio.chat.OpenAIStream", lambda config: OpenAIStream(config, client=client))
     return bodies
+
+
+def shown(markdown: str) -> str:
+    """The text a Markdown block shows: the renderer escapes model text, the reader sees it unescaped."""
+    return re.sub(r"\\(.)", r"\1", markdown)
 
 
 def chat_app(**kwargs: Any) -> ChatApp:
@@ -116,3 +122,52 @@ def test_a_tool_result_sent_back_to_the_model_is_cut(monkeypatch: pytest.MonkeyP
     session = RenderSession(chat.library, chat.tools)
     assert "".join(chat.answer(session, session.new_turn(user="Read the page"))) == PROGRAM
     assert len(bodies[1]["messages"][-1]["content"]) == 12_000
+
+
+def test_tool_calls_show_while_the_model_writes_and_stay_in_the_source_panel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A long lookup is visible: each finished tool call is drawn before any text arrives."""
+    from openui_gradio.gradio.session import step_line
+
+    assert step_line("monid_run", {"provider": "litescrape", "endpoint": "/hackernews/stories", "input": {}}) == (
+        "monid_run(litescrape, /hackernews/stories)"
+    )
+    tool_call = {
+        "choices": [
+            {
+                "delta": {
+                    "tool_calls": [
+                        {"index": 0, "id": "c1", "function": {"name": "lookup", "arguments": '{"q": "top stories"}'}}
+                    ]
+                }
+            }
+        ]
+    }
+    text = {"choices": [{"delta": {"content": PROGRAM}}]}
+    model(monkeypatch, lambda n: httpx.Response(200, content=sse(tool_call if n == 0 else text)))
+    spec = {"name": "lookup", "description": "Look up", "inputSchema": {"type": "object", "properties": {}}}
+    with gr.Blocks() as demo:
+        chat = ChatApp(
+            tools={"lookup": lambda args: {"output": [], "price_usd": 0.0001}},
+            tool_specs=[spec],
+            config=Config(api_key="test", model="live-model"),
+        )
+        render = chat.ui()
+        session = render.state.value
+        turn = session.new_turn(user="Look it up")
+        pieces = chat.answer(session, turn)
+        first = next(pieces)  # the tool call has run; the first text piece has arrived
+        assert turn.steps == ["lookup(top stories) · $0.00010"]
+        assert session.tick() is True  # the timer redraws a step nobody has seen yet
+        render.draw(session)
+        assert session.tick() is False
+        streaming = [
+            b.value for b in demo.blocks.values() if "oui-stream-note" in (getattr(b, "elem_classes", None) or [])
+        ]
+        assert "✓ lookup(top stories) · $0.00010" in [shown(v) for v in streaming]
+        rest = "".join(pieces)
+        session.update(turn, first + rest, streaming=False)
+        render.draw(session)
+    panel = [
+        b.value for b in demo.blocks.values() if isinstance(b, gr.Markdown) and "**Tool calls**" in (b.value or "")
+    ]
+    assert panel and "- lookup(top stories) · $0.00010" in shown(panel[-1])

@@ -77,6 +77,10 @@ class Turn:
     # Paid tool calls made for this turn: (tool, price in USD, answered from a cache). A tool reports a
     # price by returning a mapping with ``price_usd`` (openui_gradio.monid does).
     receipts: list[tuple[str, float, bool]] = field(default_factory=list)
+    # Every tool call for this turn, one line each: the model's lookups while it writes, then the
+    # program's queries. Drawn while the answer streams, so a long lookup shows what it is doing.
+    steps: list[str] = field(default_factory=list)
+    steps_drawn: int = 0
 
     @property
     def streaming(self) -> bool:
@@ -93,6 +97,12 @@ class Turn:
                 self.writes[name] += 1
                 if writer is not None:
                     self.writes_by[(name, writer)] += 1
+
+
+def step_line(name: str, args: Any) -> str:
+    """A tool call as one line: its name and the words it was called with, ``monid_run(litescrape, /x)``."""
+    words = [v.strip()[:60] for v in (args.values() if isinstance(args, Mapping) else []) if isinstance(v, str)]
+    return f"{name}({', '.join([w for w in words if w][:3])})"
 
 
 class RenderSession:
@@ -131,10 +141,19 @@ class RenderSession:
 
             def metered(name: str, tool: Tool) -> Tool:
                 def call(args: Any) -> Any:
-                    out = tool(args)
+                    turn = holder["turn"]
+                    try:
+                        out = tool(args)
+                    except Exception:
+                        turn.steps.append(f"{step_line(name, args)}: failed")
+                        raise
                     price = out.get("price_usd") if isinstance(out, Mapping) else None
+                    line = step_line(name, args)
                     if isinstance(price, (int, float)) and not isinstance(price, bool):
-                        holder["turn"].receipts.append((name, float(price), bool(out.get("cached"))))
+                        cached = bool(out.get("cached"))
+                        turn.receipts.append((name, float(price), cached))
+                        line += " · from cache" if cached else f" · ${price:.5f}"
+                    turn.steps.append(line)
                     return out
 
                 return call
@@ -231,12 +250,15 @@ class RenderSession:
             return out
 
     def tick(self) -> bool:
-        """Timers: query refresh intervals and Callout auto-dismiss. True when anything changed."""
+        """Timers: query refresh intervals, Callout auto-dismiss and tool calls made while an answer
+        streams. True when anything changed."""
         changed = False
         now = time.monotonic()
         with self.lock:
             for turn in self.turns:
                 if turn.streaming:
+                    # a tool call finished while the model writes: draw it without waiting for text
+                    changed = changed or len(turn.steps) != turn.steps_drawn
                     continue
                 if turn.runtime.queries.refresh_due():
                     changed = True

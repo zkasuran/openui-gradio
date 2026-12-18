@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
-    <img src="docs/assets/banner-light.svg" alt="openui-gradio: OpenUI Lang drawn as native Gradio components while it streams" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/banner-dark.svg">
+    <img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/banner-light.svg" alt="openui-gradio: OpenUI Lang drawn as native Gradio components while it streams" width="100%">
   </picture>
 </p>
 
@@ -10,8 +10,8 @@
   <a href="https://huggingface.co/spaces/zkasuran/openui-gradio"><b>Live demo</b></a> ·
   <a href="#try-it-in-60-seconds">Try it</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="SECURITY.md">Security</a> ·
-  <a href="docs/components.md">Components</a> ·
+  <a href="https://github.com/zkasuran/openui-gradio/blob/main/SECURITY.md">Security</a> ·
+  <a href="https://github.com/zkasuran/openui-gradio/blob/main/docs/components.md">Components</a> ·
   <a href="https://www.openui.com/docs/openui-lang/specification">Spec</a>
 </p>
 
@@ -19,7 +19,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square">
   <img alt="Gradio 6" src="https://img.shields.io/badge/gradio-6-ff7c00?style=flat-square">
   <img alt="Conformance 59/59 and 12/12" src="https://img.shields.io/badge/conformance-59%2F59%20%C2%B7%2012%2F12-2ea44f?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-159%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-160%20passing-2ea44f?style=flat-square">
   <img alt="Audit" src="https://img.shields.io/badge/pip--audit-0%20findings-2ea44f?style=flat-square">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-555?style=flat-square">
 </p>
@@ -38,8 +38,8 @@ program's actions. The language core is pure Python and matches the TypeScript r
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-    <img src="docs/assets/hero-light.png" alt="The Space answering which open Hindi speech model to try: a likes filter, KPI cards, a table of live Hugging Face Hub models and a downloads chart" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/hero-dark.png">
+    <img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/hero-light.png" alt="The Space answering which open Hindi speech model to try: a likes filter, KPI cards, a table of live Hugging Face Hub models and a downloads chart" width="100%">
   </picture>
 </p>
 
@@ -49,7 +49,7 @@ Open **[the Space](https://huggingface.co/spaces/zkasuran/openui-gradio)**.
 
 | | Do this | You will see |
 |---|---|---|
-| 1 | Click *What is Hacker News talking about right now?…* | The stories on Hacker News right now, read live through [Monid](https://monid.ai): a feed picker, a points filter, KPI cards and a table. The line under the answer lists each paid call and its cost ($0.00015 a call) |
+| 1 | Click *What is Hacker News talking about right now?…* | Each Monid lookup the model makes appears while it writes. Then the stories on Hacker News right now, read live through [Monid](https://monid.ai): a feed picker, a points filter, KPI cards and a table. The line under the answer lists each paid call and its cost ($0.00015 a call) |
 | 2 | Switch to the newest stories | The newest stories from Monid, with no second model call |
 | 3 | Click *Which open Hindi speech recognition model should I try?* | The interface streams in piece by piece: a likes filter, KPI cards, a table and a chart, filled with live models from the Hugging Face Hub |
 | 4 | Pick a higher *Minimum likes* while you watch | The table, the cards and the chart change at once, with no second model call |
@@ -65,7 +65,7 @@ THESYS_API_KEY=... python -c "import openui_gradio as og; og.Chat().launch(css=o
 
 ## What is proven
 
-Each line is a check in [`./verify.sh`](verify.sh), which CI runs on every commit.
+Each line is a check in [`./verify.sh`](https://github.com/zkasuran/openui-gradio/blob/main/verify.sh), which CI runs on every commit.
 
 | Check | Result |
 |---|---|
@@ -73,7 +73,7 @@ Each line is a check in [`./verify.sh`](verify.sh), which CI runs on every commi
 | The same 12 interaction cases, clicked and typed through the real app in Chromium | **12 / 12**; every `@OpenUrl` opens its tab |
 | Every streamed state compared with `@openuidev/lang-core` 1.3.1: the fixtures one character at a time and in random chunks, 67 official example programs, 180 recorded model answers, 5,000 generated programs | **233,487** states in 5,367 programs, **0** differ |
 | System prompt generated from the official library specs | **24 / 24** byte for byte equal to the reference |
-| Components of `openuiLibrary` and `openuiChatLibrary` | **86 / 86** drawn ([table](docs/components.md)), at 390 and 1,360 px, light and dark, 0 console errors |
+| Components of `openuiLibrary` and `openuiChatLibrary` | **86 / 86** drawn ([table](https://github.com/zkasuran/openui-gradio/blob/main/docs/components.md)), at 390 and 1,360 px, light and dark, 0 console errors |
 | Typing into a form while the answer streams | **36 / 36** characters kept at 0 and at 200 ms of network latency. **21 / 21** on the hosted Space during a live answer. Focus and caret kept |
 | Child positions across streamed frames of 18 recorded answers | no position ever changes component type; 0 values handed to the wrong component in Chromium |
 | Monid tools against a mock of the Monid API | **14 / 14**: endpoints that send, post or buy are refused before any paid call, open-ended prices are refused, the per-call cap, the day's budget and the 10-minute cache hold, a provider miss is not billed and a feed change reruns the Query |
@@ -108,12 +108,12 @@ sequenceDiagram
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/dashboard.png" alt="A sales dashboard answer with KPI cards, a bar chart, a pie chart and a table"><p align="center"><sub><b>Dashboards.</b> Charts, tables and cards from one answer.</sub></p></td>
-    <td width="50%"><img src="docs/assets/form.png" alt="A signup form answer showing a validation message under the email field"><p align="center"><sub><b>Forms.</b> Validation rules from the program, checked on submit.</sub></p></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/dashboard.png" alt="A sales dashboard answer with KPI cards, a bar chart, a pie chart and a table"><p align="center"><sub><b>Dashboards.</b> Charts, tables and cards from one answer.</sub></p></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/form.png" alt="A signup form answer showing a validation message under the email field"><p align="center"><sub><b>Forms.</b> Validation rules from the program, checked on submit.</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/gallery.png" alt="Gallery tab: metric cards above a donut chart, a radial chart and a single stacked bar"><p align="center"><sub><b>86 components.</b> Both official libraries.</sub></p></td>
-    <td width="50%"><img src="docs/assets/source.png" alt="The OpenUI Lang source of an answer under its interface"><p align="center"><sub><b>Open source.</b> Every answer shows its program and its errors.</sub></p></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/gallery.png" alt="Gallery tab: metric cards above a donut chart, a radial chart and a single stacked bar"><p align="center"><sub><b>86 components.</b> Both official libraries.</sub></p></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/source.png" alt="The OpenUI Lang source of an answer under its interface"><p align="center"><sub><b>Open source.</b> Every answer shows its program and its errors.</sub></p></td>
   </tr>
 </table>
 
@@ -130,7 +130,7 @@ og.Chat(examples=["Plan a three day trip to Kyoto"]).launch(css=og.CSS)
 ```
 
 Python functions become the program's tools. A `Query` calls them when the answer is complete and
-again whenever an input it reads changes ([examples/hub_models.py](examples/hub_models.py)):
+again whenever an input it reads changes ([examples/hub_models.py](https://github.com/zkasuran/openui-gradio/blob/main/examples/hub_models.py)):
 
 ```python
 og.Chat(tools={"search_models": search_models}, tool_specs=[SEARCH_MODELS]).launch(css=og.CSS)
@@ -151,13 +151,17 @@ free). Then it writes `Query("monid_run", ...)`, so a filter or a feed picker re
 with no model call. Runs are paid per call and guarded: endpoints that send, post or buy are refused,
 a call costs at most `max_price_usd` ($0.01 by default) and a UTC day at most `budget_usd` ($0.25).
 Identical calls within 10 minutes come from a cache. Every answer lists its paid calls and their cost.
+The answer's *OpenUI Lang* panel lists every tool call it made. A runnable app:
+[examples/monid_live.py](https://github.com/zkasuran/openui-gradio/blob/main/examples/monid_live.py).
+On the hosted Space on 18 Dec 2026, switching the feed from Top to Newest reloaded the stories from Monid
+in 14.6 s with no new model call.
 
 <p align="center">
-  <img src="docs/assets/monid.png" alt="The Hacker News example: a feed picker set to Top Stories, a points filter, cards with 30 stories, 503 average points and 5,461 comments above a table of live stories with Read buttons" width="90%">
+  <img src="https://raw.githubusercontent.com/zkasuran/openui-gradio/main/docs/assets/monid.png" alt="The Hacker News example: a feed picker set to Top Stories, a points filter, cards with 30 stories, 503 average points and 5,461 comments above a table of live stories with Read buttons" width="90%">
 </p>
 
 Your own components: the model learns them from the system prompt, your function draws them
-([examples/custom_component.py](examples/custom_component.py)):
+([examples/custom_component.py](https://github.com/zkasuran/openui-gradio/blob/main/examples/custom_component.py)):
 
 ```python
 library = og.standard_library().extend("Rating", {"label": {"type": "string"}, "stars": {"type": "number"}})
@@ -210,12 +214,13 @@ flowchart LR
 git clone https://github.com/zkasuran/openui-gradio && cd openui-gradio
 uv venv && uv pip install -e ".[dev]"
 python examples/hub_models.py          # needs THESYS_API_KEY or OPENAI_API_KEY in the environment
+python examples/monid_live.py          # also needs MONID_API_KEY
 python -m tests.browser.gallery_app    # the 86 components, no key needed
 ```
 
 ## Built to be attacked
 
-See **[SECURITY.md](SECURITY.md)**: one row per attack, each with its test.
+See **[SECURITY.md](https://github.com/zkasuran/openui-gradio/blob/main/SECURITY.md)**: one row per attack, each with its test.
 
 - **Model text is data.** Plain text is Markdown-escaped and Markdown goes through Gradio's sanitizer.
 - **Only safe links.** `http` and `https` only; images are loaded by the browser, never fetched by the server.
@@ -241,7 +246,7 @@ src/openui_gradio/monid.py     Monid's data endpoints as guarded tools
 tests/conformance/             the spec's suite, ported from the reference runners
 tests/differential.py          every streamed state against @openuidev/lang-core
 tests/browser/                 Chromium tests: interactions, gallery, typing mid-stream
-examples/                      hello, live Hub search, a custom component
+examples/                      hello, live Hub search, live Monid data, a custom component
 space/                         the Hugging Face Space
 ```
 
@@ -254,5 +259,5 @@ space/                         the Hugging Face Space
 
 ## Licence
 
-MIT: [`MIT`](LICENSE). The component specs, the conformance fixtures and the reference prompt text
-are MIT-licensed by Thesys Inc. ([NOTICE](NOTICE)).
+MIT: [`MIT`](https://github.com/zkasuran/openui-gradio/blob/main/LICENSE). The component specs, the conformance fixtures and the reference prompt text
+are MIT-licensed by Thesys Inc. ([NOTICE](https://github.com/zkasuran/openui-gradio/blob/main/NOTICE)).

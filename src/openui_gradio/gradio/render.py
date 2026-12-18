@@ -137,7 +137,15 @@ class Render:
             gr.Markdown(
                 f"⚠️ {md_escape(turn.error)}", elem_classes=["oui-callout", "oui-v-warning"], key=(turn.id, "error")
             )
+        turn.steps_drawn = len(turn.steps)
         if turn.streaming:
+            if turn.steps:  # the tool calls made so far, while the model is still writing
+                gr.Markdown(
+                    "\n".join(f"✓ {md_escape(line)}" for line in turn.steps[-8:]),
+                    line_breaks=True,
+                    elem_classes=["oui-stream-note"],
+                    key=(turn.id, "steps"),
+                )
             return
         errors = turn.runtime.errors() if self.show_errors else []
         failed = [e for e in errors if e.get("source") == "query" and e.get("code") == "tool-error"]
@@ -167,6 +175,11 @@ class Render:
         if self.show_source and turn.text:
             with gr.Accordion("OpenUI Lang", open=False, key=(turn.id, "source")):
                 gr.Code(turn.text, language=None, interactive=False, show_label=False, key=(turn.id, "code"))
+                if turn.steps:
+                    gr.Markdown(
+                        "**Tool calls**\n\n" + "\n".join(f"- {md_escape(line)}" for line in turn.steps[:50]),
+                        key=(turn.id, "steps-done"),
+                    )
                 if errors:
                     gr.JSON(errors, label="Errors (language.md, section 8.3)", key=(turn.id, "errors"))
 
