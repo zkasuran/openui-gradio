@@ -139,13 +139,28 @@ class Render:
             )
         if turn.streaming:
             return
+        errors = turn.runtime.errors() if self.show_errors else []
+        failed = [e for e in errors if e.get("source") == "query" and e.get("code") == "tool-error"]
+        if failed:  # the page shows the sample values the model wrote, not live data: say so
+            gr.Markdown(
+                "⚠ Live data did not load, so this shows the sample values the answer was written with. "
+                f"{md_escape(str(failed[0]['message']))}",
+                elem_classes=["oui-callout", "oui-v-warning"],
+                key=(turn.id, "no-data"),
+            )
         meta = [turn.source] if turn.source else []
         if turn.first_ui_ms is not None:
             meta.append(f"first component {turn.first_ui_ms:,} ms")
         if turn.done_ms is not None:
             meta.append(f"done {turn.done_ms / 1000:.1f} s")
         meta.append(f"{ctx.count} components")
-        errors = turn.runtime.errors() if self.show_errors else []
+        if turn.receipts:
+            paid = [p for _, p, cached in turn.receipts if not cached]
+            from_cache = len(turn.receipts) - len(paid)
+            if paid:
+                meta.append(f"{len(paid)} paid tool call{'s' if len(paid) != 1 else ''}, ${sum(paid):.5f}")
+            if from_cache:
+                meta.append(f"{from_cache} tool call{'s' if from_cache != 1 else ''} from cache, free")
         if errors:
             meta.append(f"{len(errors)} error{'s' if len(errors) != 1 else ''}")
         gr.Markdown(" · ".join(meta), elem_classes=["oui-turn-meta"], key=(turn.id, "meta"))

@@ -74,6 +74,9 @@ class Turn:
     ui: dict[str, Any] = field(default_factory=dict)  # what the user opened: selected tabs, open accordions
     sent: dict[tuple[str, int], int] = field(default_factory=dict)  # text field slot -> the frame it was last drawn in
     shown: dict[tuple[str, int], Any] = field(default_factory=dict)  # text field slot -> the value its box shows
+    # Paid tool calls made for this turn: (tool, price in USD, answered from a cache). A tool reports a
+    # price by returning a mapping with ``price_usd`` (openui_gradio.monid does).
+    receipts: list[tuple[str, float, bool]] = field(default_factory=list)
 
     @property
     def streaming(self) -> bool:
@@ -126,7 +129,18 @@ class RenderSession:
             def deliver(event: dict[str, Any]) -> None:
                 self._deliver(holder["turn"], event)
 
-            runtime = Runtime(library or self.library, tools=self.tools, on_action=deliver)
+            def metered(name: str, tool: Tool) -> Tool:
+                def call(args: Any) -> Any:
+                    out = tool(args)
+                    price = out.get("price_usd") if isinstance(out, Mapping) else None
+                    if isinstance(price, (int, float)) and not isinstance(price, bool):
+                        holder["turn"].receipts.append((name, float(price), bool(out.get("cached"))))
+                    return out
+
+                return call
+
+            tools = {name: metered(name, tool) for name, tool in self.tools.items()}
+            runtime = Runtime(library or self.library, tools=tools, on_action=deliver)
             turn = Turn(turn_id, runtime, user=user, user_context=user_context)
             holder["turn"] = turn
             self.turns.append(turn)

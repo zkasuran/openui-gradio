@@ -91,7 +91,21 @@ class ChatApp:
         if not label:
             raise RuntimeError("today's live answers are used up. The example prompts replay recorded answers.")
         messages = history(session.turns, self.system)
-        yield from OpenAIStream(self.config).stream(messages, self.tools, self.tool_specs)
+        # the turn's own tools, so calls the model makes while writing are on the turn's receipt too
+        tools = turn.runtime.tools if turn.runtime.tools is not None else self.tools
+        live = OpenAIStream(self.config).stream(messages, tools, self.tool_specs)
+        try:
+            first = next(live, None)
+        except Exception as e:  # nothing arrived (a quota, a timeout): an example prompt replays instead
+            fallback = self.replays.get((turn.user or "").strip().lower())
+            if fallback is None:
+                raise
+            turn.source = f"replay of a recorded {fallback.model} answer, because the live model failed: {e}"[:200]
+            yield from fallback.stream()
+            return
+        if first is not None:
+            yield first
+            yield from live
 
     def respond(self, message: str, session: RenderSession, tick: int) -> Iterator[int]:
         message = (message or "").strip()

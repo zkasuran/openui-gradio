@@ -19,7 +19,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square">
   <img alt="Gradio 6" src="https://img.shields.io/badge/gradio-6-ff7c00?style=flat-square">
   <img alt="Conformance 59/59 and 12/12" src="https://img.shields.io/badge/conformance-59%2F59%20%C2%B7%2012%2F12-2ea44f?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-139%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-159%20passing-2ea44f?style=flat-square">
   <img alt="Audit" src="https://img.shields.io/badge/pip--audit-0%20findings-2ea44f?style=flat-square">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-555?style=flat-square">
 </p>
@@ -49,10 +49,12 @@ Open **[the Space](https://huggingface.co/spaces/zkasuran/openui-gradio)**.
 
 | | Do this | You will see |
 |---|---|---|
-| 1 | Click *Which open Hindi speech recognition model should I try?* | The interface streams in piece by piece: a likes filter, KPI cards, a table and a chart, filled with live models from the Hugging Face Hub |
-| 2 | Pick a higher *Minimum likes* while you watch | The table, the cards and the chart change at once, with no second model call |
-| 3 | Click *Create a signup form…*, enter an email without a domain and press *Create Account* | *Please enter a valid email* under the email and *This field is required* under the empty password: the rules come from the program |
-| 4 | Open the *All 86 components* tab | Every component of both official OpenUI libraries, drawn with Gradio |
+| 1 | Click *What is Hacker News talking about right now?…* | The stories on Hacker News right now, read live through [Monid](https://monid.ai): a feed picker, a points filter, KPI cards and a table. The line under the answer lists each paid call and its cost ($0.00015 a call) |
+| 2 | Switch to the newest stories | The newest stories from Monid, with no second model call |
+| 3 | Click *Which open Hindi speech recognition model should I try?* | The interface streams in piece by piece: a likes filter, KPI cards, a table and a chart, filled with live models from the Hugging Face Hub |
+| 4 | Pick a higher *Minimum likes* while you watch | The table, the cards and the chart change at once, with no second model call |
+| 5 | Click *Create a signup form…*, enter an email without a domain and press *Create Account* | *Please enter a valid email* under the email and *This field is required* under the empty password: the rules come from the program |
+| 6 | Open the *All 86 components* tab | Every component of both official OpenUI libraries, drawn with Gradio |
 
 Or in Python:
 
@@ -74,6 +76,7 @@ Each line is a check in [`./verify.sh`](verify.sh), which CI runs on every commi
 | Components of `openuiLibrary` and `openuiChatLibrary` | **86 / 86** drawn ([table](docs/components.md)), at 390 and 1,360 px, light and dark, 0 console errors |
 | Typing into a form while the answer streams | **36 / 36** characters kept at 0 and at 200 ms of network latency. **21 / 21** on the hosted Space during a live answer. Focus and caret kept |
 | Child positions across streamed frames of 18 recorded answers | no position ever changes component type; 0 values handed to the wrong component in Chromium |
+| Monid tools against a mock of the Monid API | **14 / 14**: endpoints that send, post or buy are refused before any paid call, open-ended prices are refused, the per-call cap, the day's budget and the 10-minute cache hold, a provider miss is not billed and a feed change reruns the Query |
 | Property tests (Hypothesis) | streaming equals a batch parse for 300 random chunkings; 460 random programs never break the runtime or the renderer |
 | `mypy --strict`, `ruff`, `pip-audit` | clean, clean, 0 known vulnerabilities |
 
@@ -133,6 +136,26 @@ again whenever an input it reads changes ([examples/hub_models.py](examples/hub_
 og.Chat(tools={"search_models": search_models}, tool_specs=[SEARCH_MODELS]).launch(css=og.CSS)
 ```
 
+Live data from any of [Monid](https://monid.ai)'s endpoints (Hacker News, GitHub, Reddit, shopping,
+the web and more) with one key:
+
+```python
+from openui_gradio.monid import Monid
+
+monid = Monid.from_env()  # MONID_API_KEY
+og.Chat(tools=monid.tools(), tool_specs=monid.specs()).launch(css=og.CSS)
+```
+
+While it writes, the model searches Monid's catalog and reads an endpoint's input and price (both
+free). Then it writes `Query("monid_run", ...)`, so a filter or a feed picker reruns the live call
+with no model call. Runs are paid per call and guarded: endpoints that send, post or buy are refused,
+a call costs at most `max_price_usd` ($0.01 by default) and a UTC day at most `budget_usd` ($0.25).
+Identical calls within 10 minutes come from a cache. Every answer lists its paid calls and their cost.
+
+<p align="center">
+  <img src="docs/assets/monid.png" alt="The Hacker News example: a feed picker set to Top Stories, a points filter, cards with 30 stories, 503 average points and 5,461 comments above a table of live stories with Read buttons" width="90%">
+</p>
+
 Your own components: the model learns them from the system prompt, your function draws them
 ([examples/custom_component.py](examples/custom_component.py)):
 
@@ -161,6 +184,7 @@ gives the evaluated tree, the state and the errors of section 8.3.
 |---|---|
 | On the Space every answer streams live from `google/gemini-3.6-flash-free` on the OpenUI Gateway, up to 40 answers a day | The example prompts also carry real answers recorded on 18 Dec 2026, replayed with their own chunks and timing (pauses over a second cut to one) and labelled *replay* under the answer |
 | The Hindi speech example reads the Hugging Face Hub live, in replays too | The gallery programs are written by hand to show every component |
+| The Hacker News example reads Monid live, in replays too, at $0.00015 a call and at most $0.05 a day for the Space | Its recorded answer was written by `google/gemini-3.6-flash-free` on 18 Dec 2026 with the Monid tools running live |
 | Every number on this page comes from `./verify.sh` or the measurement it names | |
 
 ## Architecture
@@ -174,6 +198,7 @@ flowchart LR
   D --> G[Gradio components]
   G -->|edits and clicks| R
   R -->|Query and Mutation| T[(Your Python tools)]
+  T -->|monid_run, guarded| N[(Monid data endpoints)]
   S[libraries: official specs] --> P
   S --> Q[lang.prompt: system prompt]
   Q --> M
@@ -196,6 +221,7 @@ See **[SECURITY.md](SECURITY.md)**: one row per attack, each with its test.
 - **Only safe links.** `http` and `https` only; images are loaded by the browser, never fetched by the server.
 - **Only your tools.** A program can call only the functions you registered.
 - **Bounded work.** Ceilings on answer size, nesting, components and table rows.
+- **Bounded spend.** A Monid run that acts in the world, has an open-ended price or goes over the per-call cap or the day's budget is refused before it is paid for.
 
 ```bash
 ./verify.sh    # prints ALL GREEN or stops at the first failure; CI runs the same script
@@ -211,6 +237,7 @@ build with `twine check`, a clean install and a scan for keys, home paths and li
 src/openui_gradio/lang/        the language core (pure Python, no dependencies)
 src/openui_gradio/gradio/      the renderer: session, drawers, styles, Render and Chat
 src/openui_gradio/libraries/   the official component library specs
+src/openui_gradio/monid.py     Monid's data endpoints as guarded tools
 tests/conformance/             the spec's suite, ported from the reference runners
 tests/differential.py          every streamed state against @openuidev/lang-core
 tests/browser/                 Chromium tests: interactions, gallery, typing mid-stream

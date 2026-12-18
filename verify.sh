@@ -80,7 +80,7 @@ fi
 
 step "hygiene (secrets, home paths, licence headers)"
 files=$(git ls-files --cached --others --exclude-standard | grep -v -E '^tests/(corpus/answers.jsonl|reference/package-lock.json)$' || true)
-if grep -n -I -E '(sk-[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)' $files; then fail "a key-shaped string"; fi
+if grep -n -I -E '(sk-[A-Za-z0-9]{20,}|monid_(live|test)_[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)' $files; then fail "a key-shaped string"; fi
 if grep -n -I -E '/home/[a-z]|/Users/[A-Za-z]' $files | grep -v -E '^verify.sh:'; then fail "a home path"; fi
 missing=$(for f in $(echo "$files" | grep -E '\.(py|sh|mjs)$'); do head -3 "$f" | grep -q 'SPDX-License-Identifier: MIT' || echo "$f"; done)
 [[ -z "$missing" ]] || { echo "$missing"; fail "SPDX header missing"; }

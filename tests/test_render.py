@@ -219,3 +219,19 @@ def test_an_error_inside_the_stream_is_reported() -> None:
     )
     with pytest.raises(ModelError, match="needs credits"):
         list(stream.stream([{"role": "user", "content": "hi"}]))
+
+
+def test_a_query_whose_tool_fails_says_the_page_shows_sample_values() -> None:
+    def lookup(args: dict[str, Any]) -> Any:
+        raise RuntimeError("today's $0.05 Monid budget for this app is used up")
+
+    program = 'root = Stack([TextContent("" + data.output.n)])\ndata = Query("lookup", {}, {output: {n: 0}})'
+    with gr.Blocks() as demo:
+        view = Render(LIBS["standard"], {"lookup": lookup})
+        session = view.state.value
+        session.update(session.new_turn(user="a question"), program, streaming=False)
+        view.draw(session)
+    warnings = [b.value for b in demo.blocks.values() if "oui-v-warning" in (getattr(b, "elem_classes", None) or [])]
+    assert len(warnings) == 1
+    assert warnings[0].startswith("⚠ Live data did not load, so this shows the sample values")
+    assert "budget for this app is used up" in warnings[0]

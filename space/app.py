@@ -3,8 +3,10 @@
 
 With ``THESYS_API_KEY`` set as a Space secret, answers come live from the OpenUI Gateway. The example
 prompts also carry real recorded answers, replayed at the model's own pace and labelled as replays,
-for when the day's live budget (``OPENUI_DAILY_LIMIT``) is used up. The Hindi speech example reads the
-Hugging Face Hub live through a Python tool either way.
+for when the day's live budget (``OPENUI_DAILY_LIMIT``) is used up or the live model fails. The Hindi
+speech example reads the Hugging Face Hub live through a Python tool either way. With ``MONID_API_KEY``
+set, the model can also pick any of Monid's live data endpoints (the Hacker News example uses one), within
+a per-call cap and a daily budget (``MONID_MAX_PRICE_USD``, ``MONID_DAILY_BUDGET_USD``).
 """
 
 from __future__ import annotations
@@ -19,8 +21,13 @@ import openui_gradio as og
 from openui_gradio.client import Config, load_replays
 from openui_gradio.gallery import GALLERY
 from openui_gradio.gradio.session import RenderSession
+from openui_gradio.monid import Monid
 
 HERE = Path(__file__).resolve().parent
+HACKER_NEWS = (
+    "What is Hacker News talking about right now? Let me switch between the top, new and best feeds and "
+    "filter by minimum points, starting from 0."
+)
 EXAMPLES = [
     "Which open Hindi speech recognition model should I try? Let me filter them by minimum likes.",
     "Show a sales dashboard for Q3: revenue, orders, average order value, a monthly revenue chart "
@@ -29,12 +36,25 @@ EXAMPLES = [
     "Compare iPhone 17, Pixel 11 and Galaxy S27 on price, battery, camera and weight.",
 ]
 LIBS = {"standard": og.standard_library(), "chat": og.chat_library()}
+MONID = (
+    Monid.from_env(
+        max_price_usd=float(os.environ.get("MONID_MAX_PRICE_USD", "0.005")),
+        budget_usd=float(os.environ.get("MONID_DAILY_BUDGET_USD", "0.05")),
+    )
+    if os.environ.get("MONID_API_KEY")
+    else None
+)
+if MONID is not None:
+    TOOLS = {**TOOLS, **MONID.tools()}
+    TOOL_SPECS = [*TOOL_SPECS, *MONID.specs()]
+    EXAMPLES.insert(0, HACKER_NEWS)
 
 HEADER = """
 # OpenUI × Gradio
 Ask for anything. The model answers in [OpenUI Lang](https://www.openui.com) and the answer streams in
 as native Gradio components: forms you can type into before it finishes, charts, tables and buttons
-that run the program's actions. [Source](https://github.com/zkasuran/openui-gradio) ·
+that run the program's actions. Live data comes from Python tools: the Hugging Face Hub and
+[Monid](https://monid.ai)'s catalog of data endpoints. [Source](https://github.com/zkasuran/openui-gradio) ·
 `pip install openui-gradio`
 """
 
@@ -47,20 +67,35 @@ import openui_gradio as og
 og.Chat(examples=["Plan a three day trip to Kyoto"]).launch(css=og.CSS)
 ```
 
-Set `THESYS_API_KEY` for the OpenUI Gateway, or `OPENAI_API_KEY`, `OPENAI_BASE_URL` and
-`OPENUI_MODEL` for any OpenAI-compatible endpoint. Python functions become the program's tools:
+Set `THESYS_API_KEY` for the OpenUI Gateway. For any OpenAI-compatible endpoint set `OPENAI_API_KEY`,
+`OPENAI_BASE_URL` and `OPENUI_MODEL`. Python functions become the program's tools:
 `og.Chat(tools={"search_models": search_models}, tool_specs=[...])`.
+
+### Live data from Monid
+
+```python
+from openui_gradio.monid import Monid
+
+monid = Monid.from_env()  # MONID_API_KEY; at most $0.01 a call and $0.25 a UTC day
+og.Chat(tools=monid.tools(), tool_specs=monid.specs()).launch(css=og.CSS)
+```
+
+The model searches Monid's catalog and reads an endpoint's input and price while it writes (both
+free), then writes `Query("monid_run", ...)`. Filters rerun the live call without another model call.
+Endpoints that send, post or buy are refused. Every answer lists its paid calls and their cost.
 
 ### What is proven, on every commit
 
-- 59 of 59 program cases and 12 of 12 interaction cases of the official `spec/fixtures/1.0`, and the
-  12 interaction cases again through the real app in Chromium.
-- Every streamed state of 764 programs (fixtures, the official examples, 177 recorded model answers
-  and 5,000 generated programs) equal to `@openuidev/lang-core` 1.3.1.
+- 59 of 59 program cases and 12 of 12 interaction cases of the official `spec/fixtures/1.0`. The
+  12 interaction cases pass again through the real app in Chromium.
+- Every streamed state of 5,367 programs (the fixtures, 67 official examples, 180 recorded model
+  answers and 5,000 generated programs) equal to `@openuidev/lang-core` 1.3.1: 233,487 states.
 - The same system prompt as the React renderer, byte for byte, for 24 option sets.
 - All 86 components of `openuiLibrary` and `openuiChatLibrary` drawn in light and dark themes at
   390 and 1,360 pixels wide with no console error.
 - Typing into a form while the answer streams keeps every character, the focus and the caret.
+- Monid's paid calls run behind tested guards: endpoints that send, post or buy are refused, prices
+  are bounded before the call and a per-call cap, a daily budget and a 10-minute cache hold.
 """
 
 
@@ -78,10 +113,16 @@ with gr.Blocks(title="OpenUI × Gradio", fill_width=False) as demo:
             )
             chat.ui(EXAMPLES)
             if config.ready:
+                monid_note = (
+                    f" Live web data comes from Monid at a fraction of a cent a call, capped at "
+                    f"${MONID.budget_usd:.2f} a day for this Space; each answer lists its paid calls and their cost."
+                    if MONID is not None
+                    else ""
+                )
                 gr.Markdown(
                     f"Live answers come from `{config.model}` on the OpenUI Gateway. Requests to free Gateway "
                     "models may be used for training. When the day's live answers are used up, the example "
-                    "prompts replay recorded answers.",
+                    f"prompts replay recorded answers.{monid_note}",
                     elem_classes=["oui-notice"],
                 )
         with gr.Tab("All 86 components"):

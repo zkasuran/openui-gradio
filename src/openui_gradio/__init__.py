@@ -24,6 +24,7 @@ _LAZY = {
     "Config": "openui_gradio.client",
     "Library": "openui_gradio.lang",
     "Runtime": "openui_gradio.lang",
+    "Monid": "openui_gradio.monid",
 }
 
 
@@ -43,6 +44,7 @@ __all__ = [
     "ChatApp",
     "Config",
     "Library",
+    "Monid",
     "OpenAIStream",
     "Render",
     "RenderState",

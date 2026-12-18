@@ -5,7 +5,8 @@
     python space/build.py --from-pypi   requirements.txt installs openui-gradio from PyPI instead
 
 The Space builder installs requirements.txt before it copies the app, so a bundled wheel cannot be
-installed from there. The replays are real recorded answers from tests/corpus/answers.jsonl.
+installed from there. The replays are real recorded answers: four from tests/corpus/answers.jsonl and
+the ones space/record_extra.py recorded with live tools into space/extra_replays.jsonl.
 """
 
 from __future__ import annotations
@@ -37,9 +38,10 @@ def main() -> None:
         (r["id"], r["model"]): r
         for r in map(json.loads, (ROOT / "tests/corpus/answers.jsonl").read_text().splitlines())
     }
+    extra = [json.loads(line) for line in (SPACE / "extra_replays.jsonl").read_text().splitlines() if line.strip()]
     with (OUT / "replays.jsonl").open("w", encoding="utf-8") as f:
-        for key in REPLAYS:
-            f.write(json.dumps(rows[key], ensure_ascii=False) + "\n")
+        for record in [rows[key] for key in REPLAYS] + extra:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
     shutil.copy(SPACE / "app.py", OUT / "app.py")
     shutil.copy(SPACE / "README.md", OUT / "README.md")
     shutil.copy(ROOT / "examples" / "hub_models.py", OUT / "hub_models.py")
@@ -54,7 +56,7 @@ def main() -> None:
         requirements = "plotly>=5.20,<7\nhuggingface_hub\n"  # gradio comes with the Space SDK
         source = f"openui_gradio {version} source"
     (OUT / "requirements.txt").write_text(requirements, encoding="utf-8")
-    print(f"space/dist ready: app.py, hub_models.py, replays.jsonl ({len(REPLAYS)}), {source}")
+    print(f"space/dist ready: app.py, hub_models.py, replays.jsonl ({len(REPLAYS) + len(extra)}), {source}")
 
 
 if __name__ == "__main__":
