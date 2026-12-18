@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://huggingface.co/spaces/zkasuran/openui-gradio"><b>Live demo</b></a> ·
+  <a href="https://youtu.be/FE1P3-XAC4U"><b>Demo video</b></a> ·
   <a href="#try-it-in-60-seconds">Try it</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="https://github.com/zkasuran/openui-gradio/blob/main/SECURITY.md">Security</a> ·
@@ -45,7 +46,8 @@ program's actions. The language core is pure Python and matches the TypeScript r
 
 ## Try it in 60 seconds
 
-Open **[the Space](https://huggingface.co/spaces/zkasuran/openui-gradio)**.
+Open **[the Space](https://huggingface.co/spaces/zkasuran/openui-gradio)**, or watch the
+[94-second demo](https://youtu.be/FE1P3-XAC4U) first.
 
 | | Do this | You will see |
 |---|---|---|
