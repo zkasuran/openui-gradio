@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Exports the official OpenUI libraries and golden prompts that openui-gradio is checked against.
 //   node export-library.mjs <package-data-dir> <golden-dir>
 // Writes <data>/{standard,chat}.spec.json and .options.json, and golden system prompts for a grid

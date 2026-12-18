@@ -25,8 +25,8 @@ if [[ ! -x "$PY" ]]; then
 fi
 
 step "lint and format (ruff)"
-"$PY" -m ruff check src tests examples space || fail "ruff check"
-"$PY" -m ruff format --check src tests examples space >/dev/null || fail "ruff format"
+"$PY" -m ruff check src tests examples space docs || fail "ruff check"
+"$PY" -m ruff format --check src tests examples space docs >/dev/null || fail "ruff format"
 pass "ruff clean"
 
 step "types (mypy --strict)"

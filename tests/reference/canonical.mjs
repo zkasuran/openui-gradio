@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // The reference side of the differential test: @openuidev/lang-core 1.3.1 computes the canonical
 // result of every streamed state of every program, as the conformance runner summarizes it.
 //
