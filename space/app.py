@@ -82,7 +82,7 @@ with gr.Blocks(title="OpenUI × Gradio", fill_width=False) as demo:
                     f"Live answers come from `{config.model}` on the OpenUI Gateway. Requests to free Gateway "
                     "models may be used for training. When the day's live answers are used up, the example "
                     "prompts replay recorded answers.",
-                    elem_classes=["oui-turn-meta"],
+                    elem_classes=["oui-notice"],
                 )
         with gr.Tab("All 86 components"):
             gallery = og.Render(show_source=True, name="gallery")

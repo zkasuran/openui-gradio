@@ -17,6 +17,7 @@ CSS = r"""
   padding: 8px 14px !important; }
 .oui-turn-user p { margin: 0 !important; }
 .oui-turn-meta { opacity: .65; font-size: var(--text-sm); }
+.oui-notice { opacity: .65; font-size: var(--text-sm); }
 .oui-gap-none { gap: 0 !important; } .oui-gap-xs { gap: 4px !important; } .oui-gap-s { gap: 8px !important; }
 .oui-gap-m { gap: 12px !important; } .oui-gap-l { gap: 20px !important; } .oui-gap-xl { gap: 28px !important; }
 .oui-gap-2xl { gap: 40px !important; }
