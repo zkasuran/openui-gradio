@@ -4,8 +4,8 @@
     python space/build.py && python space/deploy.py
 
 The Space repo is created PRIVATE if it does not exist, and the script stops before uploading if the Space
-is public unless ``--public-ok`` is given. THESYS_API_KEY and MONID_API_KEY are read from the repo's .env
-and stored as Space secrets; they are never printed.
+is public unless ``--public-ok`` is given. THESYS_API_KEY and MONID_API_KEY are read from the repo's .env and
+GMI_API_KEY (the backup model's key) from the workspace .env; all are stored as Space secrets and never printed.
 """
 
 from __future__ import annotations
@@ -35,8 +35,18 @@ def main() -> None:
     for name, description in SECRETS.items():
         if values.get(name):
             api.add_space_secret(REPO, name, values[name], description=description)
+    # The backup endpoint: GMI Cloud, with the GMI key from the workspace .env (never printed).
+    hq_env = Path.home() / "Downloads" / "hackathon-hq" / ".env"
+    for line in hq_env.read_text().splitlines() if hq_env.exists() else []:
+        name, _, value = line.partition("=")
+        if name.strip() == "GMI_API_KEY" and value.strip():
+            key = value.strip().strip("'\"")
+            api.add_space_secret(REPO, "BACKUP_API_KEY", key, description="GMI Cloud key, backup model")
     api.add_space_variable(REPO, "OPENUI_MODEL", "google/gemini-3.6-flash-free")
     api.add_space_variable(REPO, "OPENUI_DAILY_LIMIT", "40")
+    api.add_space_variable(REPO, "BACKUP_BASE_URL", "https://api.gmi-serving.com/v1")
+    api.add_space_variable(REPO, "BACKUP_MODEL", "google/gemini-3.5-flash-lite")
+    api.add_space_variable(REPO, "BACKUP_DAILY_LIMIT", "300")
     api.upload_folder(
         folder_path=str(ROOT / "space" / "dist"),
         repo_id=REPO,

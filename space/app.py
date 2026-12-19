@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """openui-gradio on Hugging Face Spaces: ask for anything, the answer streams in as native Gradio.
 
-With ``THESYS_API_KEY`` set as a Space secret, answers come live from the OpenUI Gateway. The example
-prompts also carry real recorded answers, replayed at the model's own pace and labelled as replays,
-for when the day's live budget (``OPENUI_DAILY_LIMIT``) is used up or the live model fails. The Hindi
+With ``THESYS_API_KEY`` set as a Space secret, answers come live from the OpenUI Gateway. With ``BACKUP_API_KEY``,
+``BACKUP_BASE_URL`` and ``BACKUP_MODEL`` set too, a turn the Gateway cannot take (the day's share of its free quota,
+``OPENUI_DAILY_LIMIT``, is used up, or it fails before the first token) streams live from that second
+OpenAI-compatible endpoint instead, up to ``BACKUP_DAILY_LIMIT`` turns a UTC day. The example prompts also carry real
+recorded answers, replayed at the model's own pace and labelled as replays, for when both are out. The Hindi
 speech example reads the Hugging Face Hub live through a Python tool either way. With ``MONID_API_KEY``
 set, the model can also pick any of Monid's live data endpoints (the Hacker News example uses one), within
 a per-call cap and a daily budget (``MONID_MAX_PRICE_USD``, ``MONID_DAILY_BUDGET_USD``).
@@ -12,6 +14,8 @@ a per-call cap and a daily budget (``MONID_MAX_PRICE_USD``, ``MONID_DAILY_BUDGET
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -19,9 +23,9 @@ import gradio as gr
 from hub_models import TOOL_SPECS, TOOLS
 
 import openui_gradio as og
-from openui_gradio.client import GATEWAY_URL, Config, load_replays
+from openui_gradio.client import GATEWAY_URL, Config, OpenAIStream, history, is_quota_error, load_replays
 from openui_gradio.gallery import GALLERY
-from openui_gradio.gradio.session import RenderSession
+from openui_gradio.gradio.session import RenderSession, Turn
 from openui_gradio.monid import Monid
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +53,72 @@ if MONID is not None:
     TOOLS = {**TOOLS, **MONID.tools()}
     TOOL_SPECS = [*TOOL_SPECS, *MONID.specs()]
     EXAMPLES.insert(0, HACKER_NEWS)
+
+
+class LiveChat(og.ChatApp):
+    """The chat with a second live endpoint. A turn goes to the first endpoint while it has a live turn for the day;
+    when it has none, or it fails before the first token, the same turn streams from the backup. Recorded answers
+    replay only when neither can answer."""
+
+    def __init__(self, *args, backup: Config | None = None, backup_limit: int | None = None, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.backup = backup if backup is not None and backup.ready else None
+        self.backup_limit = backup_limit
+        self._backup_used: tuple[str, int] = ("", 0)
+
+    def _take_backup_turn(self) -> bool:
+        if self.backup is None:
+            return False
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        with self._lock:
+            day, used = self._backup_used if self._backup_used[0] == today else (today, 0)
+            if self.backup_limit is not None and used >= self.backup_limit:
+                return False
+            self._backup_used = (day, used + 1)
+            return True
+
+    def answer(self, session: RenderSession, turn: Turn) -> Iterator[str]:
+        if self.backup is None:
+            yield from super().answer(session, turn)
+            return
+        messages = history(session.turns, self.system)
+        tools = turn.runtime.tools if turn.runtime.tools is not None else self.tools
+        why = ""
+        first_ready = self.config.ready and self._take_live_turn()
+        for tier in ([self.config] if first_ready else []) + [None]:
+            if tier is None and not self._take_backup_turn():  # the backup's turn is taken only when reached
+                break
+            config = tier if tier is not None else self.backup
+            live = OpenAIStream(config).stream(messages, tools, self.tool_specs)
+            try:
+                first = next(live, None)
+            except Exception as e:  # nothing arrived: try the next endpoint
+                quota = is_quota_error(e)
+                if quota and config is self.config:  # no more first-endpoint attempts today
+                    self._out_of_quota = time.strftime("%Y-%m-%d", time.gmtime())
+                why = "today's live answers are used up" if quota else f"the live model failed: {e}"
+                continue
+            turn.source = config.model
+            if first is not None:
+                yield first
+                yield from live
+            return
+        replay = self.replays.get((turn.user or "").strip().lower())
+        if replay is None:
+            raise RuntimeError(
+                "today's live answers here are used up; they come back at 00:00 UTC. "
+                "The example prompts replay recorded answers."
+            )
+        turn.source = (f"replay of a recorded {replay.model} answer" + (f", because {why}" if why else ""))[:200]
+        yield from replay.stream()
+
+
+def backup_config() -> Config | None:
+    key = os.environ.get("BACKUP_API_KEY")
+    if not key or not os.environ.get("BACKUP_BASE_URL") or not os.environ.get("BACKUP_MODEL"):
+        return None
+    return Config(os.environ["BACKUP_BASE_URL"], key, os.environ["BACKUP_MODEL"])
+
 
 HEADER = """
 # OpenUI × Gradio
@@ -105,27 +175,42 @@ with gr.Blocks(title="OpenUI × Gradio", fill_width=False) as demo:
     config = Config.from_env()
     with gr.Tabs():
         with gr.Tab("Chat"):
-            chat = og.ChatApp(
+            chat = LiveChat(
                 tools=TOOLS,
                 tool_specs=TOOL_SPECS,
                 config=config,
                 replays=load_replays(HERE / "replays.jsonl"),
                 daily_limit=int(os.environ.get("OPENUI_DAILY_LIMIT", "40")),
+                backup=backup_config(),
+                backup_limit=int(os.environ.get("BACKUP_DAILY_LIMIT", "300")),
             )
             chat.ui(EXAMPLES)
-            if config.ready:
+            if config.ready or chat.backup is not None:
                 monid_note = (
                     f" Live web data comes from Monid at a fraction of a cent a call, capped at "
                     f"${MONID.budget_usd:.2f} a day for this Space; each answer lists its paid calls and their cost."
                     if MONID is not None
                     else ""
                 )
-                gateway = config.base_url.rstrip("/") == GATEWAY_URL.rstrip("/")
-                where = "on the OpenUI Gateway" if gateway else f"through {urlparse(config.base_url).hostname}"
+
+                def where(c: Config) -> str:
+                    if c.base_url.rstrip("/") == GATEWAY_URL.rstrip("/"):
+                        return "on the OpenUI Gateway"
+                    host = urlparse(c.base_url).hostname or ""
+                    return "on GMI Cloud" if host.endswith("gmi-serving.com") else f"through {host}"
+
+                lead = config if config.ready else chat.backup
+                gateway = lead.base_url.rstrip("/") == GATEWAY_URL.rstrip("/")
                 training = " Requests to free Gateway models may be used for training." if gateway else ""
+                backup_note = (
+                    f" When the Gateway's free share for the day is used up, answers stream live from "
+                    f"`{chat.backup.model}` {where(chat.backup)}."
+                    if config.ready and chat.backup is not None
+                    else ""
+                )
                 gr.Markdown(
-                    f"Live answers come from `{config.model}` {where}.{training} When the day's live answers "
-                    f"are used up, the example prompts replay recorded answers.{monid_note}",
+                    f"Live answers come from `{lead.model}` {where(lead)}.{training}{backup_note} When the day's "
+                    f"live answers are used up, the example prompts replay recorded answers.{monid_note}",
                     elem_classes=["oui-notice"],
                 )
         with gr.Tab("All 86 components"):
